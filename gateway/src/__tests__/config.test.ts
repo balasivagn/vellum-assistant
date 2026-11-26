@@ -54,6 +54,40 @@ describe("config: hardcoded defaults", () => {
     }
   });
 
+  test("GATEWAY_HOST defaults to 0.0.0.0", () => {
+    const saved = process.env.GATEWAY_HOST;
+    delete process.env.GATEWAY_HOST;
+    try {
+      const config = loadConfig();
+      expect(config.host).toBe("0.0.0.0");
+    } finally {
+      if (saved !== undefined) process.env.GATEWAY_HOST = saved;
+    }
+  });
+
+  test("GATEWAY_HOST is configurable via env var", () => {
+    const saved = process.env.GATEWAY_HOST;
+    process.env.GATEWAY_HOST = "127.0.0.1";
+    try {
+      const config = loadConfig();
+      expect(config.host).toBe("127.0.0.1");
+    } finally {
+      if (saved !== undefined) process.env.GATEWAY_HOST = saved;
+      else delete process.env.GATEWAY_HOST;
+    }
+  });
+
+  test("GATEWAY_HOST rejects an empty value", () => {
+    const saved = process.env.GATEWAY_HOST;
+    process.env.GATEWAY_HOST = "   ";
+    try {
+      expect(() => loadConfig()).toThrow("GATEWAY_HOST");
+    } finally {
+      if (saved !== undefined) process.env.GATEWAY_HOST = saved;
+      else delete process.env.GATEWAY_HOST;
+    }
+  });
+
   test("trustProxy is opt-in via GATEWAY_TRUST_PROXY", () => {
     const saved = process.env.GATEWAY_TRUST_PROXY;
     try {

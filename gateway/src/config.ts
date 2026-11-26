@@ -30,6 +30,12 @@ export type GatewayConfig = {
    * {@link maxWebhookPayloadBytes} when unset.
    */
   maxEmailWebhookPayloadBytes?: number;
+  /**
+   * Interface the gateway HTTP server binds to. Read from `GATEWAY_HOST`
+   * (default `0.0.0.0`). Optional so test fixtures need not set it; when
+   * omitted Bun's default bind applies.
+   */
+  host?: string;
   port: number;
   routingEntries: RoutingEntry[];
   runtimeInitialBackoffMs: number;
@@ -119,6 +125,12 @@ export function loadConfig(): GatewayConfig {
     throw new Error("GATEWAY_PORT must be a valid port number");
   }
 
+  const hostRaw = process.env.GATEWAY_HOST ?? "0.0.0.0";
+  const host = hostRaw.trim();
+  if (!host) {
+    throw new Error("GATEWAY_HOST must be a non-empty host or IP address");
+  }
+
   // Port-based routing: each gateway instance reads RUNTIME_HTTP_PORT to
   // discover its co-located daemon's HTTP port. In multi-instance setups,
   // the CLI passes a per-instance daemon port so each gateway proxies to
@@ -192,6 +204,7 @@ export function loadConfig(): GatewayConfig {
       gatewayInternalBaseUrl,
       routingEntryCount: routingEntries.length,
       hasVelayBaseUrl: !!velayBaseUrl,
+      host,
       port,
       runtimeProxyRequireAuth,
       runtimeTimeoutMs,
@@ -220,6 +233,7 @@ export function loadConfig(): GatewayConfig {
     // Fits the platform's inbound-attachment cap (25 MB/file × 10 files),
     // expanded by base64 (~4/3) plus body/JSON overhead.
     maxEmailWebhookPayloadBytes: 350 * 1024 * 1024,
+    host,
     port,
     routingEntries,
     runtimeInitialBackoffMs: 500,
